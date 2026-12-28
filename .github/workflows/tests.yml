@@ -28,3 +28,24 @@ jobs:
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@015f24e6818733317a2da2edd6290ab26238649a # v5
+
+  # Aggregate gate: a single check that succeeds only when every other job in
+  # this workflow succeeded or was skipped. Required by the 'require-ci'
+  # repository ruleset, so it must keep the name 'ci-result'.
+  ci-result:
+    name: ci-result
+    if: ${{ always() }}
+    needs:
+      - test
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fail if any job did not succeed
+        if: >-
+          ${{ contains(needs.*.result, 'failure')
+            || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "At least one CI job failed or was cancelled."
+          exit 1
+      - name: Report success
+        run: echo "All CI jobs succeeded or were skipped."
